@@ -84,6 +84,36 @@ PowerShell cannot execute these scripts):
    fails to initialize on your setup the VM stops with it - the headless
    route above is the reliable one (Troubleshooting #7).
 
+## Final-stage notes (first boot & verification)
+
+Measured on a second full run of this procedure (a different Windows
+install on the same class of laptop):
+
+- **The migration panic can still happen once with the tuned config.**
+  It struck about 9 minutes into the first boot at memory=14 GB /
+  SMP=8 / shm 12 G. Worse, the host-side wait loop keeps printing dots
+  after the guest has panicked, so the run looks alive for hours.
+  Check the guest, not the dots: if `serial.log` in the device
+  directory stops growing, look for `panic(cpu` in it. Stop and
+  re-run (Troubleshooting #4).
+- **A boot can also spin silently.** One attempt ran QEMU at ~700 %
+  CPU for two hours while writing zero bytes of serial output (its
+  stdout was the device `serial.log`, which never changed). No panic,
+  no progress - the guest was stuck before producing output. Same
+  remedy: stop it and re-run.
+- **Stopping mid-migration is safe.** Interrupting the first boot -
+  even a full power loss - loses nothing: completed steps persist in
+  the device's `.create-state`, migration progress persists in
+  `Disk.img`, and the next run resumes. Verified across a panic plus
+  an overnight power-off.
+- **Pass your VM name to step 9's script.** create-vm names the VM
+  after the machine's hostname, while `04-start-and-screenshot.sh`
+  defaults to `MyPhone`; without the argument it stops with
+  `no VM at .../devices/MyPhone`.
+- **Screenshots can lag first-boot completion** - the capture path
+  may answer empty for a while after migration finishes
+  (Troubleshooting #14).
+
 ## Layout
 
 - `scripts/windows/` - PowerShell setup (feature enable, WSL MSI, Ubuntu, user init)
