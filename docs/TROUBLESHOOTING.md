@@ -160,3 +160,20 @@ re-run create-vm; completed steps are not redone.
 ```bash
 rm ~/.cache/vphone/iPhone17,3_26.6.2_23G90_Restore.ipsw*
 ```
+
+## 14. screen.screenshot returns an empty response right after first boot
+Symptom: create-vm has finished (`data_migration_done: true`,
+`setup_done: true`) and other vphoned methods answer normally -
+`input.button` returns a result, `screen.unlock` reports
+`locked: false, screen_off: false` - but `screen.screenshot` returns
+nothing at all (zero bytes), and tooling that parses the response as
+JSON fails with a decode error on the empty input.
+Measured behaviour: the empty responses persisted for roughly 25
+minutes after data migration completed, then screenshots started
+returning normal JPEG data with no configuration change. Whether the
+elapsed time or the intervening `input.button` / `screen.unlock`
+calls are what unblocks the capture path was not isolated; a locked
+or sleeping display was ruled out by the unlock response above.
+Fix: do not treat an empty screenshot as a broken VM. Wait and retry;
+`scripts/wsl/04-start-and-screenshot.sh` now retries for about three
+minutes, re-sending `screen.unlock` between attempts.
